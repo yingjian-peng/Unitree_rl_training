@@ -22,10 +22,8 @@
 **/*.pyc
 **/*.pb
 
-# Docker/Singularity
+# Singularity
 **/*.sif
-docker/cluster/exports/
-docker/.container.cfg
 
 # IDE
 **/.idea/
@@ -40,7 +38,6 @@ docker/.container.cfg
 **/videos/*
 **/wandb/*
 **/.neptune/*
-docker/artifacts/
 *.tmp
 
 # Doc Outputs

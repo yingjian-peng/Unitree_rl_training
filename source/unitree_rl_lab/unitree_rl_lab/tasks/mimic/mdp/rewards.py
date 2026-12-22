@@ -13,22 +13,38 @@ if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedRLEnv
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# 机器人锚点在世界坐标系下的跟踪奖励，基于位置和方向误差计算指数奖励
+# ---------------------------------------------------------------------------------------------------
 def _get_body_indexes(command: MotionCommand, body_names: list[str] | None) -> list[int]:
     return [i for i, name in enumerate(command.cfg.body_names) if (body_names is None) or (name in body_names)]
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# 机器人锚点在世界坐标系下的位置跟踪奖励，基于位置误差计算指数奖励
+# ---------------------------------------------------------------------------------------------------
 def motion_global_anchor_position_error_exp(env: ManagerBasedRLEnv, command_name: str, std: float) -> torch.Tensor:
     command: MotionCommand = env.command_manager.get_term(command_name)
-    error = torch.sum(torch.square(command.anchor_pos_w - command.robot_anchor_pos_w), dim=-1)
+    error = torch.sum(torch.square(command.anchor_pos_w - command.robot_anchor_pos_w), dim=-1)  # 位置距离平方（m²）
     return torch.exp(-error / std**2)
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# 机器人锚点在世界坐标系下的方向跟踪奖励，基于方向误差计算指数奖励
+# ---------------------------------------------------------------------------------------------------
 def motion_global_anchor_orientation_error_exp(env: ManagerBasedRLEnv, command_name: str, std: float) -> torch.Tensor:
     command: MotionCommand = env.command_manager.get_term(command_name)
-    error = quat_error_magnitude(command.anchor_quat_w, command.robot_anchor_quat_w) ** 2
+    error = quat_error_magnitude(command.anchor_quat_w, command.robot_anchor_quat_w) ** 2  # 相对旋转角的平方（rad²）
     return torch.exp(-error / std**2)
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# 机器人连杆在机器人当前锚点坐标系下的位置跟踪奖励，基于位置误差计算指数奖励
+# ---------------------------------------------------------------------------------------------------
 def motion_relative_body_position_error_exp(
     env: ManagerBasedRLEnv, command_name: str, std: float, body_names: list[str] | None = None
 ) -> torch.Tensor:
@@ -40,6 +56,10 @@ def motion_relative_body_position_error_exp(
     return torch.exp(-error.mean(-1) / std**2)
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# 机器人连杆在机器人当前锚点坐标系下的方向跟踪奖励，基于方向误差计算指数奖励
+# ---------------------------------------------------------------------------------------------------
 def motion_relative_body_orientation_error_exp(
     env: ManagerBasedRLEnv, command_name: str, std: float, body_names: list[str] | None = None
 ) -> torch.Tensor:
@@ -52,6 +72,10 @@ def motion_relative_body_orientation_error_exp(
     return torch.exp(-error.mean(-1) / std**2)
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# 机器人连杆在世界坐标系下的线速度跟踪奖励，基于速度误差计算指数奖励
+# ---------------------------------------------------------------------------------------------------
 def motion_global_body_linear_velocity_error_exp(
     env: ManagerBasedRLEnv, command_name: str, std: float, body_names: list[str] | None = None
 ) -> torch.Tensor:
@@ -63,6 +87,10 @@ def motion_global_body_linear_velocity_error_exp(
     return torch.exp(-error.mean(-1) / std**2)
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# 机器人连杆在世界坐标系下的角速度跟踪奖励，基于角速度误差计算指数奖励
+# ---------------------------------------------------------------------------------------------------
 def motion_global_body_angular_velocity_error_exp(
     env: ManagerBasedRLEnv, command_name: str, std: float, body_names: list[str] | None = None
 ) -> torch.Tensor:
@@ -74,6 +102,10 @@ def motion_global_body_angular_velocity_error_exp(
     return torch.exp(-error.mean(-1) / std**2)
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# 机器人足部接触时长奖励，基于接触时长与阈值比较计算奖励
+# ---------------------------------------------------------------------------------------------------
 def feet_contact_time(env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg, threshold: float) -> torch.Tensor:
     contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
     first_air = contact_sensor.compute_first_air(env.step_dt, env.physics_dt)[:, sensor_cfg.body_ids]

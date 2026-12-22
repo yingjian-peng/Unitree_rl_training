@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Configuration for Unitree robots.
+"""Configuration for Unitree G1 robots.
 
 Reference: https://huggingface.co/datasets/unitreerobotics/unitree_model
 """
@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 
 import isaaclab.sim as sim_utils
-from isaaclab.actuators import IdealPDActuatorCfg, ImplicitActuatorCfg
+from isaaclab.actuators import ImplicitActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
 from isaaclab.utils import configclass
 
@@ -87,90 +87,6 @@ class UnitreeUrdfFileCfg(sim_utils.UrdfFileCfg):
             os.remove(self.asset_path)
         os.symlink(urdf_path, self.asset_path)
 
-
-""" Configuration for the Unitree robots."""
-
-UNITREE_H1_CFG = UnitreeArticulationCfg(
-    spawn=UnitreeUsdFileCfg(
-        usd_path=f"{UNITREE_MODEL_DIR}/H1/h1/usd/h1.usd",
-    ),
-    init_state=ArticulationCfg.InitialStateCfg(
-        pos=(0.0, 0.0, 1.1),
-        joint_pos={
-            ".*_hip_pitch_joint": -0.1,
-            ".*_knee_joint": 0.3,
-            ".*_ankle_joint": -0.2,
-            ".*_shoulder_pitch_joint": 0.20,
-            ".*_elbow_joint": 0.32,
-        },
-        joint_vel={".*": 0.0},
-    ),
-    actuators={
-        "GO2HV-1": IdealPDActuatorCfg(
-            joint_names_expr=[".*ankle.*", ".*_shoulder_pitch_.*", ".*_shoulder_roll_.*"],
-            effort_limit=40,
-            velocity_limit=9,
-            stiffness={
-                ".*ankle.*": 40.0,
-                ".*_shoulder_.*": 100.0,
-            },
-            damping=2.0,
-            armature=0.01,
-        ),
-        "GO2HV-2": IdealPDActuatorCfg(
-            joint_names_expr=[".*_shoulder_yaw_.*", ".*_elbow_.*"],
-            effort_limit=18,
-            velocity_limit=20,
-            stiffness=50,
-            damping=2.0,
-            armature=0.01,
-        ),
-        "M107-24-1": IdealPDActuatorCfg(
-            joint_names_expr=[".*_knee_.*"],
-            effort_limit=300.0,
-            velocity_limit=14.0,
-            stiffness=200.0,
-            damping=4.0,
-            armature=0.01,
-        ),
-        "M107-24-2": IdealPDActuatorCfg(
-            joint_names_expr=[".*_hip_.*", "torso_joint"],
-            effort_limit=200,
-            velocity_limit=23.0,
-            stiffness={
-                ".*_hip_.*": 150.0,
-                "torso_joint": 300.0,
-            },
-            damping={
-                ".*_hip_.*": 2.0,
-                "torso_joint": 6.0,
-            },
-            armature=0.01,
-        ),
-    },
-    joint_sdk_names=[
-        "right_hip_roll_joint",
-        "right_hip_pitch_joint",
-        "right_knee_joint",
-        "left_hip_roll_joint",
-        "left_hip_pitch_joint",
-        "left_knee_joint",
-        "torso_joint",
-        "left_hip_yaw_joint",
-        "right_hip_yaw_joint",
-        "",
-        "left_ankle_joint",
-        "right_ankle_joint",
-        "right_shoulder_pitch_joint",
-        "right_shoulder_roll_joint",
-        "right_shoulder_yaw_joint",
-        "right_elbow_joint",
-        "left_shoulder_pitch_joint",
-        "left_shoulder_roll_joint",
-        "left_shoulder_yaw_joint",
-        "left_elbow_joint",
-    ],
-)
 
 UNITREE_G1_23DOF_CFG = UnitreeArticulationCfg(
     spawn=UnitreeUsdFileCfg(
