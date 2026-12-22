@@ -1,4 +1,6 @@
 #pragma once
+#include <atomic>
+#include <mutex>
 
 #include "FSM/State_RLBase.h"
 
@@ -27,7 +29,8 @@ private:
     std::shared_ptr<MotionLoader_> motion_; // for saving
 
     std::thread policy_thread;
-    bool policy_thread_running = false;
+    std::atomic<bool> policy_thread_running{false};
+    std::mutex policy_mutex;
     std::array<float, 2> time_range_;
 };
 
@@ -55,10 +58,10 @@ public:
 
     void update(float time) 
     {
-        float phase = std::clamp(time / duration, 0.0f, 1.0f);
-        index_0_ = std::round(phase * (num_frames - 1));
+        const float frame = std::clamp(time / dt, 0.0f, float(num_frames - 1));
+        index_0_ = static_cast<int>(frame);
         index_1_ = std::min(index_0_ + 1, num_frames - 1);
-        blend_ = std::round((time - index_0_ * dt) / dt * 1e5f) / 1e5f;
+        blend_ = frame - index_0_;
     }
 
     void reset(const isaaclab::ArticulationData & data, float t = 0.0f)
@@ -94,7 +97,7 @@ public:
     std::vector<Eigen::VectorXf> dof_positions;
     std::vector<Eigen::VectorXf> dof_velocities;
 
-    Eigen::Matrix3f world_to_init_;
+    Eigen::Matrix3f world_to_init_ = Eigen::Matrix3f::Identity();
 private:
     int index_0_;
     int index_1_;

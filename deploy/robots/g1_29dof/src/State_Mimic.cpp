@@ -3,21 +3,19 @@
 #include "isaaclab/envs/mdp/observations/observations.h"
 #include "isaaclab/envs/mdp/actions/joint_actions.h"
 
-static Eigen::Quaternionf init_quat;
 std::shared_ptr<State_Mimic::MotionLoader_> State_Mimic::motion = nullptr;
 
 Eigen::Quaternionf torso_quat_w(isaaclab::ManagerBasedRLEnv* env) {
-    using G1Type = unitree::BaseArticulation<LowState_t::SharedPtr>;
-    G1Type* robot = dynamic_cast<G1Type*>(env->robot.get());
-
-    auto root_quat = env->robot->data.root_quat_w;
-    auto & motors = robot->lowstate->msg_.motor_state();
-
-    Eigen::Quaternionf torso_quat = root_quat \
-        * Eigen::AngleAxisf(motors[12].q(), Eigen::Vector3f::UnitZ()) \
-        * Eigen::AngleAxisf(motors[13].q(), Eigen::Vector3f::UnitX()) \
-        * Eigen::AngleAxisf(motors[14].q(), Eigen::Vector3f::UnitY()) \
-    ;
+    // Use one coherent snapshot, in policy order, for both pelvis and waist.
+    const auto& data = env->robot->data;
+    Eigen::Quaternionf torso_quat = data.root_quat_w;
+    for (int motor : {12, 13, 14}) {
+        const auto& ids = data.joint_ids_map;
+        auto it = std::find(ids.begin(), ids.end(), motor);
+        if (it == ids.end()) throw std::runtime_error("Missing G1 waist motor");
+        torso_quat = torso_quat * Eigen::AngleAxisf(data.joint_pos[it - ids.begin()],
+                                         Eigen::Vector3f::Unit((motor - 10) % 3));
+    }
     return torso_quat;
 };
 
@@ -95,8 +93,10 @@ REGISTER_OBSERVATION(motion_anchor_ori_b)
     auto real_quat_w = torso_quat_w(env);
     auto ref_quat_w = anchor_quat_w(State_Mimic::motion);
 
-    auto rot_ = (init_quat * ref_quat_w).conjugate() * real_quat_w;
-    auto rot = rot_.toRotationMatrix().transpose();
+    // Isaac Lab expresses the reference torso in the current torso frame.
+    const Eigen::Quaternionf alignment(State_Mimic::motion->world_to_init_);
+    const Eigen::Matrix3f rot = (real_quat_w.conjugate() * alignment * ref_quat_w)
+                                    .normalized().toRotationMatrix();
 
     Eigen::Matrix<float, 6, 1> data;
     data << rot(0, 0), rot(0, 1), rot(1, 0), rot(1, 1), rot(2, 0), rot(2, 1);
@@ -146,13 +146,19 @@ State_Mimic::State_Mimic(int state_mode, std::string state_string)
     const auto & joy = FSMState::lowstate->joystick;
     this->registered_checks.emplace_back(
         std::make_pair(
-            [&]()->bool{ return (env->episode_length * env->step_dt) > time_range_[1]; }, // time out
+            [this]()->bool{ std::lock_guard<std::mutex> lock(policy_mutex); return (env->episode_length * env->step_dt) > time_range_[1]; }, // time out
             FSMStringMap.right.at("Velocity")
         )
     );
     this->registered_checks.emplace_back(
         std::make_pair(
-            [&]()->bool{ return isaaclab::mdp::bad_orientation(env.get(), 1.0); }, // bad orientation
+            [this] {
+                std::lock_guard<std::mutex> lock(policy_mutex);
+                const bool fallen = isaaclab::mdp::bad_orientation(env.get(), 1.0);
+                if (fallen) spdlog::warn("Mimic tilt limit at step {}, gravity_z={}",
+                                          env->episode_length, env->robot->data.projected_gravity_b.z());
+                return fallen;
+            }, // bad orientation
             FSMStringMap.right.at("Passive")
         )
     );
@@ -169,41 +175,32 @@ void State_Mimic::enter()
         lowcmd->msg_.motor_cmd()[i].tau() = 0;
     }
 
-    motion = motion_; // set for specific motion
+    motion = motion_;
+    env->robot->update();
+    // Seek before aligning yaw. Initialize the reference before computing observations.
+    motion->reset(env->robot->data, time_range_[0]);
     env->reset();
-    // Start policy thread
+    env->step();  // Publish a valid target even on the first FSM tick.
     policy_thread_running = true;
-    policy_thread = std::thread([this]{
-        using clock = std::chrono::high_resolution_clock;
-        const std::chrono::duration<double> desiredDuration(env->step_dt);
-        const auto dt = std::chrono::duration_cast<clock::duration>(desiredDuration);
-
-        // Initialize timing
-        const auto start = clock::now();
-        auto sleepTill = start + dt;
-
-        auto ref_yaw = isaaclab::yawQuaternion(motion->root_quaternion()).toRotationMatrix();
-        auto robot_yaw = isaaclab::yawQuaternion(torso_quat_w(env.get())).toRotationMatrix();
-        init_quat = robot_yaw * ref_yaw.transpose();
-        motion->reset(env->robot->data, time_range_[0]);
-        env->reset();
-
-        while (policy_thread_running)
-        {
-            env->robot->update();
+    policy_thread = std::thread([this] {
+        using clock = std::chrono::steady_clock;
+        const auto dt = std::chrono::duration_cast<clock::duration>(
+            std::chrono::duration<double>(env->step_dt));
+        auto next = clock::now() + dt;
+        while (policy_thread_running) {
+            std::this_thread::sleep_until(next);
+            if (!policy_thread_running) break;
+            std::lock_guard<std::mutex> lock(policy_mutex);
             motion->update(env->episode_length * env->step_dt + time_range_[0]);
             env->step();
-
-            // Sleep
-            std::this_thread::sleep_until(sleepTill);
-            sleepTill += dt;
+            next += dt;
         }
     });
 }
 
-
 void State_Mimic::run()
 {
+    std::lock_guard<std::mutex> lock(policy_mutex);
     auto action = env->action_manager->processed_actions();
     for(int i(0); i < env->robot->data.joint_ids_map.size(); i++) {
         lowcmd->msg_.motor_cmd()[env->robot->data.joint_ids_map[i]].q() = action[i];

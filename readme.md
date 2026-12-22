@@ -63,6 +63,7 @@ conda activate env_isaaclab
 │   ├── robots/
 │   │   ├── g1_23dof/                    G1-23dof 控制器
 │   │   └── g1_29dof/                    G1-29dof 控制器、配置和预训练策略
+│   ├── sim2sim/                         G1 江南 Style 键盘控制、策略导出和 MuJoCo 回归测试
 │   └── thirdparty/                      ONNX Runtime
 └── logs/rsl_rl/                         训练日志、检查点和导出的策略
 ```
@@ -108,6 +109,15 @@ python scripts/mimic/csv_to_npz.py --headless --input_fps 60 --output_fps 50 \
 ```
 
 ## 5. Sim2Sim 命令
+
+**G1 29DOF 江南 Style 键盘控制**请看 [MuJoCo Sim2Sim 使用说明](deploy/sim2sim/README.md)。该流程在工程内下载指定版本的 Unitree SDK2 和 unitree_mujoco，使用本机回环接口和 DDS 域 42。首次构建需要训练检查点、训练参数和 50 Hz NPZ。构建完成后，可在工程根目录执行以下命令检查模型并验证两段舞蹈。
+
+```bash
+./deploy/sim2sim/run.sh check
+./deploy/sim2sim/run.sh rollout
+```
+
+下方 5.1 和 5.2 介绍手柄控制流程。两套控制器请分开运行。
 
 ### 5.1 安装依赖、编译控制器与准备策略
 
