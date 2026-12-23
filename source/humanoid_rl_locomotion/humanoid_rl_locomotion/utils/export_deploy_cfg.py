@@ -19,7 +19,7 @@ def format_value(x):
         return x
 
 
-def export_deploy_cfg(env: ManagerBasedRLEnv, log_dir):
+def export_deploy_cfg(env: ManagerBasedRLEnv, log_dir, *, vision=None):
     asset: Articulation = env.scene["robot"]
     joint_sdk_names = env.cfg.scene.robot.joint_sdk_names
     joint_ids_map, _ = resolve_matching_names(asset.data.joint_names, joint_sdk_names, preserve_order=True)
@@ -112,6 +112,9 @@ def export_deploy_cfg(env: ManagerBasedRLEnv, log_dir):
         os.makedirs(os.path.dirname(filename), exist_ok=True)
     if not isinstance(cfg, dict):
         cfg = class_to_dict(cfg)
-    cfg = format_value(cfg)
+    if vision is None:
+        cfg = format_value(cfg)
+    else:
+        cfg["vision"] = vision
     with open(filename, "w") as f:
         yaml.dump(cfg, f, default_flow_style=None, sort_keys=False)

@@ -1,0 +1,1 @@
+from .velocity_command import ParkourVelocityCommandCfg as ParkourVelocityCommandCfg

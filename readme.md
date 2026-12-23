@@ -25,9 +25,14 @@ conda activate env_isaaclab
 | 任务 ID | 目标 | 环境配置 |
 | --- | --- | --- |
 | `Unitree-G1-29dof-Velocity` | 跟踪前后、横向和转向速度 | [速度跟踪](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/locomotion/unitree/robots/g1/29dof/velocity_env_cfg.py) |
+| `Unitree-G1-29dof-Parkour-Vision` | 复杂地形目标跟踪，8 帧本体历史、深度 CNN 和四专家 MoE | [Parkour](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/unitree/robots/g1_29dof/parkour_env_cfg.py) |
 | `Agibot-X2-29dof-Velocity` | 智元 X2 前后、横向和转向速度跟踪 | [X2 速度跟踪](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/locomotion/agibottech/robots/x2/29dof/velocity_env_cfg.py) |
 | `Unitree-G1-29dof-Mimic-Dance-102` | 跟踪 Dance 102 全身动作 | [Dance 102](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/mimic/robots/g1_29dof/dance_102/tracking_env_cfg.py) |
 | `Unitree-G1-29dof-Mimic-Gangnanm-Style` | 跟踪《江南 Style》全身动作 | [江南 Style](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/mimic/robots/g1_29dof/gangnanm_style/tracking_env_cfg.py) |
+
+Parkour 训练使用的 [Hiking in the Wild 官方动作数据](https://project-instinct.github.io/hiking-in-the-wild/) 随 [G1 任务目录](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/unitree/robots/g1_29dof/parkour_motion_reference/) 一起保存。普通策略回放无需动作库。
+
+训练配置默认启用 AMP，在相同任务下可通过 `agent.amp.enabled=false` 关闭风格奖励和判别器。
 
 两项动作模仿任务需要与各自 CSV 同目录、同名的 50 Hz `.npz` 参考动作文件。[CSV 转换脚本](scripts/mimic/csv_to_npz.py)
 
@@ -43,10 +48,13 @@ conda activate env_isaaclab
 │   ├── setup.py                         Python 包安装配置
 │   └── humanoid_rl_locomotion/
 │       ├── assets/robots/               模型路径、关节和执行器配置
+│       │   └── unitree_vision.py        视觉任务专用 G1 配置，与速度和模仿任务共用 USD 文件
 │       ├── tasks/
 │       │   ├── locomotion/              速度跟踪
 │       │   │   ├── unitree/             G1 环境、MDP 和 PPO 配置
 │       │   │   └── agibottech/          X2 环境、MDP（含 IMU 偏置）和 PPO 配置
+│       │   ├── vision/                  视觉运动任务
+│       │   │   └── unitree/             独立维护 G1 Parkour 环境、地形、MDP 和 PPO 配置
 │       │   └── mimic/                   全身动作模仿
 │       │       ├── robots/g1_29dof/
 │       │       │   ├── dance_102/       Dance 102 环境配置和参考动作
@@ -125,7 +133,22 @@ python scripts/mimic/csv_to_npz.py --headless --input_fps 60 --output_fps 50 \
 ./humanoid_rl_locomotion.sh -t --task Unitree-G1-29dof-Mimic-Gangnanm-Style --num_envs 1024
 ```
 
-### 4.4 策略回放与导出
+### 4.4 G1 Parkour 视觉策略
+
+默认使用四专家 MoE 和 AMP。导出需要 `onnx`。
+
+```bash
+# 训练示例
+./humanoid_rl_locomotion.sh -t --task Unitree-G1-29dof-Parkour-Vision --num_envs 64
+
+# 回放并导出
+CKPT=/path/to/model_XXXX.pt
+./humanoid_rl_locomotion.sh -p --task Unitree-G1-29dof-Parkour-Vision --num_envs 10 --checkpoint "$CKPT"
+```
+
+回放时，深度编码器 `0-depth_encoder.onnx` 和策略 `actor.onnx` 保存到检查点目录下的 `exported/`，部署参数保存到 `params/deploy.yaml`。当前 G1 Sim2Sim 尚未接入深度输入和双模型推理。
+
+### 4.5 速度跟踪与动作模仿策略回放及导出
 
 训练生成检查点后，选择对应任务的命令执行。默认加载该任务最近一次训练的最新检查点，也可在命令末尾加上 `--checkpoint /path/to/model_XXXX.pt` 指定文件。
 
@@ -143,7 +166,7 @@ python scripts/mimic/csv_to_npz.py --headless --input_fps 60 --output_fps 50 \
 ./humanoid_rl_locomotion.sh -p --task Unitree-G1-29dof-Mimic-Gangnanm-Style --num_envs 1
 ```
 
-回放时，脚本会在检查点所在目录的 `exported/` 下生成 `policy.onnx` 和 `policy.pt`。
+上述速度跟踪和动作模仿任务回放时，会在检查点目录的 `exported/` 下生成 `policy.onnx` 和 `policy.pt`。
 
 ## 5. Sim2Sim 命令
 
@@ -164,7 +187,7 @@ python3 -m pip install -r deploy/agibottech/sim2sim/requirements.txt
 ./deploy/agibottech/sim2sim/run.sh velocity --cmd_vx 0.3
 ```
 
-默认打开仿真窗口，目标前进速度为 0.3 m/s。在启动命令末尾添加 `--headless --duration 5` 可无窗口运行 5 秒。使用第 4.4 节导出的速度策略时，添加 `--onnx /path/to/run/exported/policy.onnx`。
+默认打开仿真窗口，目标前进速度为 0.3 m/s。在启动命令末尾添加 `--headless --duration 5` 可无窗口运行 5 秒。使用第 4.5 节导出的速度策略时，添加 `--onnx /path/to/run/exported/policy.onnx`。
 
 更多操作见 [G1 舞蹈仿真](deploy/unitree/sim2sim/README.md) 和 [X2 键盘控制](deploy/agibottech/sim2sim/README.md)。
 

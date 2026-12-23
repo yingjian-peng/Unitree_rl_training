@@ -1,0 +1,5 @@
+{
+    "id": "Unitree-G1-29dof-Parkour-Vision",
+    "env_module": "parkour_env_cfg",
+    "runner": "ParkourVisionPPORunnerCfg"
+}

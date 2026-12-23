@@ -15,7 +15,11 @@
 **/*.usdz
 !/robot_model/unitree_G1/**/*.usd
 
+# Local reference checkout
+/InstinctLab/
+
 # Python
+**/.ruff_cache/
 .DS_Store
 **/*.egg-info/
 **/__pycache__/
