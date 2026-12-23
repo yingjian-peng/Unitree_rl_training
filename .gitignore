@@ -8,11 +8,12 @@
 **/*.dmp
 **/.thumbs
 
-# No USD files allowed in the repo
+# Ignore generated USD files except the bundled G1 models
 **/*.usd
 **/*.usda
 **/*.usdc
 **/*.usdz
+!/robot_model/unitree_G1/**/*.usd
 
 # Python
 .DS_Store
@@ -66,6 +67,7 @@ datasets
 *.obj
 *.mtl
 *.STL
+!/robot_model/agibottech_x2/meshes/*.STL
 **/env.yaml
 
 # Mimic

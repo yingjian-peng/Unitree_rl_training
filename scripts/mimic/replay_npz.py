@@ -36,8 +36,8 @@ from isaaclab.sim import SimulationContext
 from isaaclab.utils import configclass
 from isaaclab.utils.assets import ISAAC_NUCLEUS_DIR
 
-from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_29DOF_CFG as ROBOT_CFG  # Currently only support G1-29dof
-from unitree_rl_lab.tasks.mimic.mdp import MotionLoader
+from humanoid_rl_locomotion.assets.robots.unitree import UNITREE_G1_29DOF_CFG as ROBOT_CFG  # Currently only support G1-29dof
+from humanoid_rl_locomotion.tasks.mimic.mdp import MotionLoader
 
 ##
 # Pre-defined configs

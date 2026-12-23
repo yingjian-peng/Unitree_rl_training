@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools", "wheel", "toml"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "humanoid_rl_locomotion"
+version = "0.2.1"
+description = "Reinforcement learning environments for Unitree G1 and AgiBot X2."
+dependencies = [
+    "argcomplete",
+]
+requires-python = ">=3.10"
+license = { text = "Apache 2.0" }
+authors = [
+    { name = "Unitree Robotics" }
+]
+maintainers = [
+    { name = "yingjian-peng" }
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: POSIX :: Linux"
+]
+dynamic = []
+
+[project.urls]
+Repository = "https://github.com/yingjian-peng/humanoid_rl_locomotion"

@@ -1,0 +1,5 @@
+{
+    "id": "Unitree-G1-29dof-Mimic-Gangnanm-Style",
+    "env_module": "tracking_env_cfg",
+    "runner": "BasePPORunnerCfg"
+}

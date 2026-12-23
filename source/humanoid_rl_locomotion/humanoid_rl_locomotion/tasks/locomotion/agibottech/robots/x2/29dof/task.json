@@ -1,0 +1,5 @@
+{
+    "id": "Agibot-X2-29dof-Velocity",
+    "env_module": "velocity_env_cfg",
+    "runner": "X2PPORunnerCfg"
+}

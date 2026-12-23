@@ -1,0 +1,4 @@
+mujoco>=3.2.3
+numpy
+onnxruntime>=1.16
+PyYAML

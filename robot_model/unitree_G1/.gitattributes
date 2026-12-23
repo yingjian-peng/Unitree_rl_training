@@ -1,0 +1,1 @@
+*.usd -filter -diff -merge -text
