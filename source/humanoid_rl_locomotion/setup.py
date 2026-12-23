@@ -20,7 +20,13 @@ INSTALL_REQUIRES = [
 setup(
     name="humanoid_rl_locomotion",
     packages=find_namespace_packages(include=["humanoid_rl_locomotion", "humanoid_rl_locomotion.*"]),
-    package_data={"": ["task.json"]},
+    package_data={
+        "": ["task.json"],
+        "humanoid_rl_locomotion.tasks.vision.unitree.robots.g1_29dof.parkour_motion_reference": [
+            "parkour_motion_without_run.yaml",
+            "parkour_motion_without_run_retargetted.npz",
+        ],
+    },
     author=EXTENSION_TOML_DATA["package"]["author"],
     maintainer=EXTENSION_TOML_DATA["package"]["maintainer"],
     url=EXTENSION_TOML_DATA["package"]["repository"],
