@@ -79,3 +79,6 @@ datasets
 
 # G1 Parkour expert clip distributed with the task
 !/source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/unitree/robots/g1_29dof/parkour_motion_reference/parkour_motion_without_run_retargetted.npz
+
+# X2 vision expert motions
+!/source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/agibottech/robots/x2_31dof/motion_reference/motions.npz

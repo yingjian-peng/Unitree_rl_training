@@ -162,7 +162,7 @@ CKPT=/path/to/model_XXXX.pt
 
 ### 4.5 X2 复杂地形视觉策略
 
-训练和回放前，请按[动作准备说明](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/agibottech/robots/x2_31dof/motion_reference/README.md)生成 `motions.npz`。导出需要 `onnx`。
+训练和回放所需的[专家动作](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/agibottech/robots/x2_31dof/motion_reference/)已随仓库提供。导出需要 `onnx`。
 
 ```bash
 # 训练（默认 512 个并行环境，50000 轮）
