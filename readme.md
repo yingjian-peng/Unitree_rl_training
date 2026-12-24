@@ -20,19 +20,20 @@ conda activate env_isaaclab
 
 ## 2. 任务列表
 
-一次安装即可使用宇树 G1 和智元 X2 的全部任务。两家共用训练和回放脚本，各自维护机器人资产、环境、MDP 和 PPO 配置。每个任务通过环境配置同目录的 `task.json` 注册，运行时按任务 ID 加载对应实现。
+宇树 G1 和智元 X2 的任务使用同一套安装流程。需要参考动作的任务请先按第 4 节准备数据。两家共用训练和回放脚本，各自维护机器人资产、环境、MDP 和 PPO 配置。每个任务通过环境配置同目录的 `task.json` 注册，运行时按任务 ID 加载对应实现。
 
 | 任务 ID | 目标 | 环境配置 |
 | --- | --- | --- |
 | `Unitree-G1-29dof-Velocity` | 跟踪前后、横向和转向速度 | [速度跟踪](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/locomotion/unitree/robots/g1/29dof/velocity_env_cfg.py) |
 | `Unitree-G1-29dof-Parkour-Vision` | 复杂地形目标跟踪，8 帧本体历史、深度 CNN 和四专家 MoE | [Parkour](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/unitree/robots/g1_29dof/parkour_env_cfg.py) |
 | `Agibot-X2-29dof-Velocity` | 智元 X2 前后、横向和转向速度跟踪 | [X2 速度跟踪](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/locomotion/agibottech/robots/x2/29dof/velocity_env_cfg.py) |
+| `Agibot-X2-31dof-Depth-Vision` | 智元 X2 复杂地形行走，深度 CNN、GRU 和 AMP | [X2 视觉任务](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/agibottech/robots/x2_31dof/depth_env_cfg.py) |
 | `Unitree-G1-29dof-Mimic-Dance-102` | 跟踪 Dance 102 全身动作 | [Dance 102](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/mimic/robots/g1_29dof/dance_102/tracking_env_cfg.py) |
 | `Unitree-G1-29dof-Mimic-Gangnanm-Style` | 跟踪《江南 Style》全身动作 | [江南 Style](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/mimic/robots/g1_29dof/gangnanm_style/tracking_env_cfg.py) |
 
-Parkour 训练使用的 [Hiking in the Wild 官方动作数据](https://project-instinct.github.io/hiking-in-the-wild/) 随 [G1 任务目录](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/unitree/robots/g1_29dof/parkour_motion_reference/) 一起保存。普通策略回放无需动作库。
+Parkour 训练使用的 [Hiking in the Wild 官方动作数据](https://project-instinct.github.io/hiking-in-the-wild/) 随 [G1 任务目录](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/unitree/robots/g1_29dof/parkour_motion_reference/) 一起保存。G1 Parkour 回放无需动作库。
 
-训练配置默认启用 AMP，在相同任务下可通过 `agent.amp.enabled=false` 关闭风格奖励和判别器。
+G1 Parkour 训练配置默认启用 AMP，在该任务下可通过 `agent.amp.enabled=false` 关闭风格奖励和判别器。
 
 两项动作模仿任务需要与各自 CSV 同目录、同名的 50 Hz `.npz` 参考动作文件。[CSV 转换脚本](scripts/mimic/csv_to_npz.py)
 
@@ -48,12 +49,23 @@ Parkour 训练使用的 [Hiking in the Wild 官方动作数据](https://project-
 │   ├── setup.py                         Python 包安装配置
 │   └── humanoid_rl_locomotion/
 │       ├── assets/robots/               模型路径、关节和执行器配置
+│       │   ├── agibottech_vision.py     X2 视觉任务的 31 关节隐式 PD 配置，复用本地 URDF
 │       │   └── unitree_vision.py        视觉任务专用 G1 配置，与速度和模仿任务共用 USD 文件
 │       ├── tasks/
 │       │   ├── locomotion/              速度跟踪
 │       │   │   ├── unitree/             G1 环境、MDP 和 PPO 配置
 │       │   │   └── agibottech/          X2 环境、MDP（含 IMU 偏置）和 PPO 配置
 │       │   ├── vision/                  视觉运动任务
+│       │   │   ├── agibottech/          X2 复杂地形视觉任务
+│       │   │   │   ├── robots/x2_31dof/ 任务注册、环境配置和参考动作
+│       │   │   │   ├── scene/           地形生成和足部射线扫描
+│       │   │   │   ├── amp_env.py       参考动作采样时序和终止前观测
+│       │   │   │   ├── mdp/             指令、重置事件、参考动作采样、终止和课程
+│       │   │   │   │   ├── observations/ 本体、深度和 AMP 观测
+│       │   │   │   │   └── rewards/     奖励项、落脚点选择、触地判定和可视化
+│       │   │   │   └── agents/          训练配置、Runner 和导出
+│       │   │   │       ├── networks/    CNN、GRU、Actor、Critic 和判别器
+│       │   │   │       └── algorithms/  PPO、AMP 联合更新和对称增强
 │       │   │   └── unitree/             独立维护 G1 Parkour 环境、地形、MDP 和 PPO 配置
 │       │   └── mimic/                   全身动作模仿
 │       │       ├── robots/g1_29dof/
@@ -148,7 +160,22 @@ CKPT=/path/to/model_XXXX.pt
 
 回放时，深度编码器 `0-depth_encoder.onnx` 和策略 `actor.onnx` 保存到检查点目录下的 `exported/`，部署参数保存到 `params/deploy.yaml`。当前 G1 Sim2Sim 尚未接入深度输入和双模型推理。
 
-### 4.5 速度跟踪与动作模仿策略回放及导出
+### 4.5 X2 复杂地形视觉策略
+
+训练和回放前，请按[动作准备说明](source/humanoid_rl_locomotion/humanoid_rl_locomotion/tasks/vision/agibottech/robots/x2_31dof/motion_reference/README.md)生成 `motions.npz`。导出需要 `onnx`。
+
+```bash
+# 训练（默认 512 个并行环境，50000 轮）
+./humanoid_rl_locomotion.sh -t --task Agibot-X2-31dof-Depth-Vision
+
+# 回放并导出
+CKPT=/path/to/model_XXXX.pt
+./humanoid_rl_locomotion.sh -p --task Agibot-X2-31dof-Depth-Vision --num_envs 1 --checkpoint "$CKPT"
+```
+
+回放时，策略和部署参数分别保存到检查点目录下的 `exported/policy.onnx` 和 `params/deploy.yaml`。当前 X2 Sim2Sim 仅支持 29 维速度策略。
+
+### 4.6 速度跟踪与动作模仿策略回放及导出
 
 训练生成检查点后，选择对应任务的命令执行。默认加载该任务最近一次训练的最新检查点，也可在命令末尾加上 `--checkpoint /path/to/model_XXXX.pt` 指定文件。
 
@@ -199,3 +226,4 @@ python3 -m pip install -r deploy/agibottech/sim2sim/requirements.txt
 - [whole_body_tracking](https://github.com/HybridRobotics/whole_body_tracking)：运动跟踪的通用人形机器人控制框架
 - [unitree_rl_lab](https://github.com/unitreerobotics/unitree_rl_lab): Unitree 官方开源训练框架
 - [AgibotTech/mc-rl](https://github.com/AgibotTech/mc-rl/tree/544b9ebb923a120ec54bf6c8e63d23a9d11625b5) 智元 X2 速度跟踪配置和仿真策略[上游许可](robot_model/agibottech_x2/LICENSE)
+- [YiGongLily/play-it-by-eye](https://github.com/YiGongLily/play-it-by-eye/tree/89ed4e84a1890b9fa9c7a17ae3207ceff52c650b) 的 X2 Rough CNN v0（Apache-2.0）。本地适配了相机朝向、足底几何、参考动作加载和循环 PPO + AMP。

@@ -1,0 +1,104 @@
+{
+  "source": "YiGongLily/play-it-by-eye@89ed4e84a1890b9fa9c7a17ae3207ceff52c650b",
+  "fps": 50,
+  "loop_mode": 0,
+  "root_rot_convention": "wxyz",
+  "joint_names": [
+    "left_hip_pitch_joint",
+    "right_hip_pitch_joint",
+    "waist_yaw_joint",
+    "left_hip_roll_joint",
+    "right_hip_roll_joint",
+    "waist_pitch_joint",
+    "left_hip_yaw_joint",
+    "right_hip_yaw_joint",
+    "waist_roll_joint",
+    "left_knee_joint",
+    "right_knee_joint",
+    "head_yaw_joint",
+    "left_shoulder_pitch_joint",
+    "right_shoulder_pitch_joint",
+    "left_ankle_pitch_joint",
+    "right_ankle_pitch_joint",
+    "head_pitch_joint",
+    "left_shoulder_roll_joint",
+    "right_shoulder_roll_joint",
+    "left_ankle_roll_joint",
+    "right_ankle_roll_joint",
+    "left_shoulder_yaw_joint",
+    "right_shoulder_yaw_joint",
+    "left_elbow_joint",
+    "right_elbow_joint",
+    "left_wrist_yaw_joint",
+    "right_wrist_yaw_joint",
+    "left_wrist_pitch_joint",
+    "right_wrist_pitch_joint",
+    "left_wrist_roll_joint",
+    "right_wrist_roll_joint"
+  ],
+  "key_body_names": [
+    "left_ankle_roll_link",
+    "right_ankle_roll_link",
+    "left_wrist_yaw_link",
+    "right_wrist_yaw_link",
+    "left_shoulder_roll_link",
+    "right_shoulder_roll_link"
+  ],
+  "clips": [
+    {
+      "name": "backward_woman_agibot_x2",
+      "weight": 2.0,
+      "sha256": "05d66c4ba6d815d4981fcda2efc61ab71b56a78f081afaaa026d1a52de23b86e"
+    },
+    {
+      "name": "forward_walk_woman_f_agibot_x2",
+      "weight": 20.0,
+      "sha256": "f3630a7261e329736f60303f552e2a98756e7ca325e0a327420594904cc1d322"
+    },
+    {
+      "name": "forward_walk_woman_m_agibot_x2",
+      "weight": 10.0,
+      "sha256": "37687b626db3f5c37fff4c0d0323866cb55664c78a6e0df8592bcf5bbd852d9a"
+    },
+    {
+      "name": "forward_walk_woman_s_agibot_x2",
+      "weight": 10.0,
+      "sha256": "5db55b11bd6de4ebfdad65303f04397c468d8ee4488932c054c3731fcfb35bd7"
+    },
+    {
+      "name": "stand_b_walk_transition_woman_agibot_x2",
+      "weight": 3.0,
+      "sha256": "0bade3183d1156b1fcfab2373c16d6b850169a13172a21e255fc100354669772"
+    },
+    {
+      "name": "stand_f_walk_transition_woman_agibot_x2",
+      "weight": 3.0,
+      "sha256": "a81ab10ce7405b775f9e83160524d5cf6682ed8afdb9d563e8b32643c970c6ab"
+    },
+    {
+      "name": "walk_forward_fast_agibot_x2",
+      "weight": 15.0,
+      "sha256": "b2eb9a0f9742cc1436df422a2e2b00a94356c7fa36ce0a1f8b0daac13a30354f"
+    },
+    {
+      "name": "walk_forward_slow_agibot_x2",
+      "weight": 10.0,
+      "sha256": "368e1accfcdd7e4e0e8344d653a790c7f609a37897a2215c17478568fea5e831"
+    },
+    {
+      "name": "walk_forward_medium_agibot_x2",
+      "weight": 10.0,
+      "sha256": "bed9ec9261601abfde401f1bb54cb573fea85f0e80b084f311e3154de3bc8d2b"
+    },
+    {
+      "name": "walk_left_agibot_x2",
+      "weight": 5.0,
+      "sha256": "f0e81ff1730dc2a52ec7e5355fb27be419b969438ec670b948cf9ba88491d27c"
+    },
+    {
+      "name": "walk_right_agibot_x2",
+      "weight": 5.0,
+      "sha256": "dbaebdf6ca4e35ab4bd26dbee6a99ec3225aa06010d659f4427a4a0e4c92e83b"
+    }
+  ]
+}

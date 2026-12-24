@@ -14,6 +14,7 @@ from isaaclab.app import AppLauncher
 
 # local imports
 import cli_args  # isort: skip
+from humanoid_rl_locomotion.tasks import CAMERA_TASK_IDS
 
 # add argparse arguments
 parser = argparse.ArgumentParser(description="Train an RL agent with RSL-RL.")
@@ -35,8 +36,8 @@ cli_args.add_rsl_rl_args(parser)
 # append AppLauncher cli args
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
-# always enable cameras to record video
-if args_cli.video:
+# RTX sensors also require rendering in headless runs without video.
+if args_cli.video or args_cli.task in CAMERA_TASK_IDS:
     args_cli.enable_cameras = True
 
 # launch omniverse app
@@ -59,7 +60,6 @@ from isaaclab.utils.pretrained_checkpoint import get_published_pretrained_checkp
 from isaaclab_rl.rsl_rl import RslRlOnPolicyRunnerCfg, RslRlVecEnvWrapper, export_policy_as_jit, export_policy_as_onnx
 from isaaclab_tasks.utils import get_checkpoint_path
 
-import humanoid_rl_locomotion.tasks  # noqa: F401
 from humanoid_rl_locomotion.utils.parser_cfg import parse_env_cfg
 from humanoid_rl_locomotion.utils.rsl_rl_runner import create_runner
 
@@ -117,6 +117,7 @@ def main():
     print(f"[INFO]: Loading model checkpoint from: {resume_path}")
     # load previously trained model
     runner = create_runner(env, agent_cfg, checkpoint=resume_path)
+    is_x2_depth = getattr(agent_cfg, "class_name", None) == "X2DepthRunner"
     if hasattr(runner, "export_policy"):
         runner.load(resume_path, load_optimizer=False)
     else:
@@ -126,8 +127,11 @@ def main():
     policy = runner.get_inference_policy(device=env.unwrapped.device)
 
     if hasattr(runner, "export_policy"):
-        runner.export_policy(env.unwrapped, log_dir)
-        print(f"[INFO] Exported Parkour depth encoder, actor and deployment configuration to {log_dir}")
+        exported = runner.export_policy(env.unwrapped, log_dir)
+        if is_x2_depth:
+            print(f"[INFO] Exported X2 recurrent depth policy to {exported}")
+        else:
+            print(f"[INFO] Exported Parkour depth encoder, actor and deployment configuration to {log_dir}")
     else:
         # extract the neural network module
         # we do this in a try-except to maintain backwards compatibility.
@@ -166,7 +170,9 @@ def main():
             # agent stepping
             actions = policy(obs)
             # env stepping
-            obs, _, _, _ = env.step(actions)
+            obs, _, dones, _ = env.step(actions)
+            if is_x2_depth:
+                runner.alg.policy.reset(dones)
         if args_cli.video:
             timestep += 1
             # Exit the play loop after recording one video

@@ -19,7 +19,7 @@ def format_value(x):
         return x
 
 
-def export_deploy_cfg(env: ManagerBasedRLEnv, log_dir, *, vision=None):
+def export_deploy_cfg(env: ManagerBasedRLEnv, log_dir, *, vision=None, runtime_offset_terms=()):
     asset: Articulation = env.scene["robot"]
     joint_sdk_names = env.cfg.scene.robot.joint_sdk_names
     joint_ids_map, _ = resolve_matching_names(asset.data.joint_names, joint_sdk_names, preserve_order=True)
@@ -61,7 +61,7 @@ def export_deploy_cfg(env: ManagerBasedRLEnv, log_dir, *, vision=None):
         if term_cfg.clip is not None:
             term_cfg.clip = action_term._clip[0].detach().cpu().numpy().tolist()
 
-        if action_name in ["JointPositionAction", "JointVelocityAction"]:
+        if action_name in runtime_offset_terms or action_name in ["JointPositionAction", "JointVelocityAction"]:
             if term_cfg.use_default_offset:
                 term_cfg.offset = action_term._offset[0].detach().cpu().numpy().tolist()
             else:

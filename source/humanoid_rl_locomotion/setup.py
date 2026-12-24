@@ -22,6 +22,10 @@ setup(
     packages=find_namespace_packages(include=["humanoid_rl_locomotion", "humanoid_rl_locomotion.*"]),
     package_data={
         "": ["task.json"],
+        "humanoid_rl_locomotion.tasks.vision.agibottech.robots.x2_31dof.motion_reference": [
+            "manifest.json",
+            "README.md",
+        ],
         "humanoid_rl_locomotion.tasks.vision.unitree.robots.g1_29dof.parkour_motion_reference": [
             "parkour_motion_without_run.yaml",
             "parkour_motion_without_run_retargetted.npz",

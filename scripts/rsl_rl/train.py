@@ -17,7 +17,7 @@ from isaaclab.app import AppLauncher
 
 # local imports
 import cli_args  # isort: skip
-from humanoid_rl_locomotion.tasks import TASK_IDS
+from humanoid_rl_locomotion.tasks import CAMERA_TASK_IDS, TASK_IDS
 
 # add argparse arguments
 parser = argparse.ArgumentParser(description="Train an RL agent with RSL-RL.")
@@ -38,8 +38,8 @@ AppLauncher.add_app_launcher_args(parser)
 argcomplete.autocomplete(parser)
 args_cli, hydra_args = parser.parse_known_args()
 
-# always enable cameras to record video
-if args_cli.video:
+# RTX sensors also require rendering in headless runs without video.
+if args_cli.video or args_cli.task in CAMERA_TASK_IDS:
     args_cli.enable_cameras = True
 
 # clear out sys.argv for Hydra

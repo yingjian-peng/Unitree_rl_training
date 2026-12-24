@@ -23,7 +23,7 @@ def _register_tasks():
 
         gym.register(
             id=task_id,
-            entry_point="isaaclab.envs:ManagerBasedRLEnv",
+            entry_point=spec.get("entry_point", "isaaclab.envs:ManagerBasedRLEnv"),
             disable_env_checker=True,
             kwargs={
                 "env_cfg_entry_point": f"{env}:RobotEnvCfg",
@@ -31,7 +31,9 @@ def _register_tasks():
                 "rsl_rl_cfg_entry_point": runner,
             },
         )
-        yield task_id
+        yield task_id, spec.get("enable_cameras", False)
 
 
-TASK_IDS = tuple(_register_tasks())
+_TASK_CAMERAS = dict(_register_tasks())
+TASK_IDS = tuple(_TASK_CAMERAS)
+CAMERA_TASK_IDS = frozenset(task for task, enabled in _TASK_CAMERAS.items() if enabled)

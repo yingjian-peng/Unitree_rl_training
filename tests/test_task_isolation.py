@@ -18,10 +18,13 @@ class TaskIsolationTest(unittest.TestCase):
             [sys.executable, "-c", """
 import sys
 import gymnasium as gym
-from humanoid_rl_locomotion.tasks import TASK_IDS
+from humanoid_rl_locomotion.tasks import CAMERA_TASK_IDS, TASK_IDS
+
+assert CAMERA_TASK_IDS == {"Agibot-X2-31dof-Depth-Vision"}
 
 assert set(TASK_IDS) == {
     "Agibot-X2-29dof-Velocity",
+    "Agibot-X2-31dof-Depth-Vision",
     "Unitree-G1-29dof-Velocity",
     "Unitree-G1-29dof-Parkour-Vision",
     "Unitree-G1-29dof-Mimic-Dance-102",
@@ -35,6 +38,14 @@ assert spec.kwargs["play_env_cfg_entry_point"] == f"{env_module}:RobotPlayEnvCfg
 assert spec.kwargs["rsl_rl_cfg_entry_point"].endswith(":ParkourVisionPPORunnerCfg")
 for key in ("env_cfg_entry_point", "play_env_cfg_entry_point", "rsl_rl_cfg_entry_point"):
     assert spec.kwargs[key].startswith("humanoid_rl_locomotion.tasks.vision.unitree."), spec.kwargs
+spec = gym.spec("Agibot-X2-31dof-Depth-Vision")
+x2 = "humanoid_rl_locomotion.tasks.vision.agibottech"
+assert spec.entry_point == f"{x2}.amp_env:X2AmpEnv"
+assert all(gym.spec(task).entry_point == "isaaclab.envs:ManagerBasedRLEnv" for task in TASK_IDS if task != spec.id)
+env_module = f"{x2}.robots.x2_31dof.depth_env_cfg"
+assert spec.kwargs["env_cfg_entry_point"] == f"{env_module}:RobotEnvCfg"
+assert spec.kwargs["play_env_cfg_entry_point"] == f"{env_module}:RobotPlayEnvCfg"
+assert spec.kwargs["rsl_rl_cfg_entry_point"] == f"{x2}.agents.rsl_rl_ppo_cfg:X2DepthPPORunnerCfg"
 loaded = [name for name in sys.modules if name.startswith(
     ("humanoid_rl_locomotion.tasks.locomotion", "humanoid_rl_locomotion.tasks.mimic",
      "humanoid_rl_locomotion.tasks.vision", "humanoid_rl_locomotion.assets.robots")
@@ -46,9 +57,13 @@ assert not loaded, loaded
         )
 
     def test_vision_owns_its_robot_and_environment_configs(self):
-        excluded = ("humanoid_rl_locomotion.tasks.locomotion", "humanoid_rl_locomotion.assets.robots.unitree")
+        excluded = (
+            "humanoid_rl_locomotion.tasks.locomotion",
+            "humanoid_rl_locomotion.assets.robots.unitree",
+            "humanoid_rl_locomotion.assets.robots.agibottech",
+        )
         files = list((PACKAGE / "tasks/vision").rglob("*.py"))
-        files.append(PACKAGE / "assets/robots/unitree_vision.py")
+        files.extend((PACKAGE / "assets/robots").glob("*_vision.py"))
         for path in files:
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.Import):

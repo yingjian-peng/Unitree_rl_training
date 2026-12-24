@@ -1,0 +1,7 @@
+{
+    "id": "Agibot-X2-31dof-Depth-Vision",
+    "env_module": "depth_env_cfg",
+    "entry_point": "humanoid_rl_locomotion.tasks.vision.agibottech.amp_env:X2AmpEnv",
+    "enable_cameras": true,
+    "runner": "X2DepthPPORunnerCfg"
+}
